@@ -46,13 +46,39 @@ Les **cibles d'appel du code profond** tombent sur des octets qui **ne s'exécut
 **Confirmé par 3 outils indépendants** : Capstone (désassemblage linéaire), **Ghidra 12.1.4**
 (headless → "WARNING: bad instruction data", `halt_baddata()`), **Unicorn** (émulation).
 
-### Hypothèses non tranchées (à vérifier)
-1. **Transformation au boot** : décompression / relocation / déchiffrement partiel d'une partie
-   de la flash avant exécution.
-2. **Image .binX en segments non contigus** : au-delà d'un certain point, `file_offset ≠ addr-0x4000`.
-   (Le début, vector table + reset + startup @0x0800417d, est propre ; le profond, non.)
+### PREUVE par émulation (ground truth) — MAJ
+Émulation Unicorn depuis le reset (`analysis/trace.py`, sbfx patché en ubfx) :
+```
+reset 0x08004190: ldr r0,=0x080254a9 ; blx r0  → 0x080254a8
+0x080254a8: sbfx r1,r2,#1,#0x14
+0x080254ac: cmp r2,#0x53
+0x080254ae: pop {r1,r2,pc}            → saut vers 0x00000000 (crash)
+```
+**Le CPU, sur l'image chargée linéairement (file 0 = flash 0x08004000), crashe dès SystemInit.**
+Comme la vraie radio ne crashe pas → **l'image .binX NE s'exécute PAS telle quelle en linéaire.**
 
-**C'est LE point qui débloque l'extraction exhaustive du pinmap (dont les broches PA/RF).**
+### Motif observé (cohérent sur toutes les cibles d'appel)
+Les **cibles d'appel/branche** (`SystemInit`=0x080254a8, `main`=0x0802b0a4, init=0x08005254,
+helpers=0x08015a76/7a) tombent toutes sur des **octets de type données**, puis du **vrai code
+propre** apparaît un peu plus loin (offsets variables +0x1c, +0x24, +0x38…). Exemple SystemInit :
+0x254a8-0x254de = table répétitive (`movs r2,#0x53 / movs r1,#0x46 / movs r1,#6`…), puis à 0x254e0
+du vrai code (`str [r0,#0x30]` + écriture CPACR `0xE000ED88` à 0x254fc — **seule occurrence du
+fichier**). Le début (vectors/reset/startup/VFP, file 0x0-0x200) est, lui, propre et exécutable.
+**Ce n'est donc NI du chiffrement global, NI une limite du désassembleur** : des fonctions
+entières décodent proprement ailleurs (helper-caller 0x1e208, fonction GPIOD 0x2b614, VFP 0x41b4).
+
+### Hypothèse la plus probable
+**Le .binX est un CONTENEUR** : ses sections de code profondes sont stockées **transformées**
+(compressées / relocalisées / entrelacées) et ne deviennent exécutables **qu'après écriture en
+flash par `BT-C8000_HidBootloader.exe`** (qui les dé-transforme). La flash de la puce EST
+exécutable (la radio marche), mais **le FICHIER ne l'est pas** pour ces régions.
+
+### ⇒ ACTION QUI DÉBLOQUE (prioritaire)
+**Dumper la VRAIE flash via SWD** (lecture seule, non destructif, zéro risque matériel) :
+lire 0x08004000-0x0806E3B0 avec le ST-Link. On obtient l'**image exécutable réelle** → le
+désassemblage/l'émulation/l'extraction du pinmap (PA/RF comprises) deviennent directs.
+*Alternative* : reverse de `BT-C8000_HidBootloader.exe` pour comprendre la dé-transformation
+(plus long). Outillage SWD prêt dans `swd/` (cf. §5.3). **C'est LE point qui débloque tout.**
 
 ## 4. Ce qui a été tenté (voir `analysis/`)
 

@@ -13,6 +13,7 @@ Dépendances : `capstone`, `unicorn` (pour l'émulateur).
 
 | Script | Rôle |
 |---|---|
+| `trace.py` | **Trace d'exécution réelle** depuis le reset (sbfx patché→ubfx). Prouve que l'image .binX ne s'exécute PAS en linéaire : crash à SystemInit (saut vers 0). C'est la preuve du verrou. |
 | `emu_gpio.py` | **Émulateur Unicorn** (Cortex-M4) du boot. Bouche l'horloge/les périphériques, saute `SystemInit`, contourne la lacune `sbfx` d'Unicorn, et **journalise les écritures GPIO** (0x40010000-0x40012000). C'est la base pour l'étape §5.2 du HANDOFF. État : diverge car le code profond n'est pas exécutable tel quel (voir le verrou). |
 | `gpio_static.py` | Scan des littéraux = bases GPIO + décodage des écritures CRL/CRH/BSRR/BRR qui suivent. |
 | `gpio_sweep.py` | Balayage global des `ldr [pc]` visant une base GPIO. **Montre 3 (RM-08) vs 91 (RT-950)** → config par table/global. |
