@@ -1,0 +1,61 @@
+========================================================================
+ LECTURE SWD DES REGISTRES GPIO DU RM-08  —  3 options selon ton outil
+========================================================================
+PREREQUIS A CHAQUE FOIS :
+  1. 3 fils câblés : carte GND->ST-Link br.3 | carte D0->br.2 (SWDIO) |
+     carte CLK->br.6 (SWCLK).  3.3V NON connecté.
+  2. Radio ALLUMEE, en RECEPTION (qu'elle ait fini d'initialiser ses GPIO).
+  3. ST-Link branché en USB.
+On ne fait que LIRE. Rien n'est écrit sur la radio.
+
+Enregistre la sortie dans un fichier (ex. dump.txt), puis :
+    python decode_gpio.py dump.txt
+et/ou colle-moi la sortie brute, je la décode.
+
+------------------------------------------------------------------------
+ OPTION A — OpenOCD  (le plus permissif avec un MCU non-ST comme l'AT32)
+------------------------------------------------------------------------
+Depuis E:\rm800\swd\ :
+
+    openocd -f rm08_read.cfg | tee dump.txt
+
+(sous PowerShell si 'tee' manque :  openocd -f rm08_read.cfg 2>&1 | Tee-Object dump.txt )
+Un warning "device id 0x... not recognized" est NORMAL (IDCODE Artery). La
+lecture mémoire marche quand même.
+
+------------------------------------------------------------------------
+ OPTION B — STM32CubeProgrammer CLI  (souvent déjà installé sous Windows)
+------------------------------------------------------------------------
+mode=HOTPLUG = s'attache SANS reset (indispensable : on veut l'état vivant).
+Chemin typique :
+  "C:\Program Files\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin\STM32_Programmer_CLI.exe"
+
+    STM32_Programmer_CLI -c port=SWD mode=HOTPLUG freq=1000 ^
+        -r32 0x40010800 0x10 ^
+        -r32 0x40011000 0x10 ^
+        -r32 0x40011800 0x8  ^
+        -r32 0x40021018 0x4
+
+Si Cube refuse ("Unknown device / not an ST target"), utilise OpenOCD (option A).
+Copie toute la sortie dans dump.txt.
+
+------------------------------------------------------------------------
+ OPTION C — pyOCD
+------------------------------------------------------------------------
+    pyocd commander -t cortex_m --connect attach
+puis dans l'invite pyOCD :
+    read32 0x40010800 0x10
+    read32 0x40011000 0x10
+    read32 0x40011800 0x8
+    read32 0x40021018 0x4
+    quit
+(--connect attach = pas de reset.)
+
+------------------------------------------------------------------------
+ CE QU'ON LIT (par port, 4 mots de 32 bits) :
+   +0x00 CRL  (config pins 0-7, 4 bits/pin)
+   +0x04 CRH  (config pins 8-15)
+   +0x08 IDR  (niveau d'entrée en direct)
+   +0x0C ODR  (niveau de sortie piloté)
+ Bases : A=0x40010800  B=0x40010C00  C=0x40011000  D=0x40011400  E=0x40011800
+========================================================================

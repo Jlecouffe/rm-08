@@ -1,0 +1,8 @@
+xPack Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty (2025-10-04-22:44)
+Licensed under GNU GPL v2
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+rm08_read.cfg:8: Error: Debug adapter doesn't support 'hla_swd' transport
+Traceback (most recent call last):
+  File "rm08_read.cfg", line 8, in script
+    {transport select} hla_swd
