@@ -1,5 +1,10 @@
 # RM-08 — Passation reverse engineering (briefing pour la session Claude suivante)
 
+> **Mise à jour du 18/12/2026** : le verrou du §3 est levé. Le `.binX` est chiffré
+> (XOR par blocs, déchiffré par le chargeur) et le portage OpenRTX tourne sur le
+> poste : voir **[PORTAGE_OPENRTX.md](PORTAGE_OPENRTX.md)**. Les §1 (« aucun
+> chiffrement ») et §3 sont à lire avec cette correction.
+
 > **Pour Claude** : lis ce fichier en entier avant d'agir. Il dit où on en est, ce qui est
 > prouvé, ce qui a été tenté, et **le verrou** à résoudre. Tout est en clair dans ce repo.
 > Objectif final : **porter OpenRTX sur la radio RM-08** (base : fork OpenRTX du Radtel RT-950 Pro).
