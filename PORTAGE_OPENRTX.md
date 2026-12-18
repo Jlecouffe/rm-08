@@ -8,7 +8,7 @@
   [f4dvk/Sarsat_RM-08](https://github.com/f4dvk/Sarsat_RM-08) (le dépôt où le
   développement continue).
 - Binaire : pré-version
-  [rm08-v2026.12.18.2-dev](https://github.com/f4dvk/Sarsat_RM-08/releases/tag/rm08-v2026.12.18.2-dev)
+  [rm08-v2026.12.18.3-dev](https://github.com/f4dvk/Sarsat_RM-08/releases/tag/rm08-v2026.12.18.3-dev)
   (`sarsat_rm08.binX`, à flasher avec le chargeur USB HID, et l'image de
   retour au firmware d'usine `rm08_retour_usine.binX`).
 - État détaillé, compilation et flashage :
