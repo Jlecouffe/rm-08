@@ -8,8 +8,9 @@
   [f4dvk/Sarsat_RM-08](https://github.com/f4dvk/Sarsat_RM-08) (le dépôt où le
   développement continue).
 - Binaire : pré-version
-  [rm08-v2026.12.18-dev](https://github.com/f4dvk/Sarsat_RM-08/releases/tag/rm08-v2026.12.18-dev)
-  (`sarsat_rm08.binX`, à flasher avec le chargeur USB HID).
+  [rm08-v2026.12.18.2-dev](https://github.com/f4dvk/Sarsat_RM-08/releases/tag/rm08-v2026.12.18.2-dev)
+  (`sarsat_rm08.binX`, à flasher avec le chargeur USB HID, et l'image de
+  retour au firmware d'usine `rm08_retour_usine.binX`).
 - État détaillé, compilation et flashage :
   [firmware/README_RM08.md](firmware/README_RM08.md).
 
@@ -62,8 +63,17 @@ Le fichier doit être un multiple de 56 octets ; une image à envoyer se complè
 - Mode chargeur : poste éteint, tenir **EXIT + BAND**, allumer. L'écran reste
   noir et le poste apparaît en USB comme « KEDIHENG Tech / KD32 Custm HID ».
   Ceci confirme la combinaison « à confirmer » du §1.
-- Le chargeur (0x08000000, 16 Ko) n'est jamais écrasé : le `.binX` d'usine se
-  remet de la même façon.
+- Le chargeur (0x08000000, 16 Ko) n'est jamais écrasé : le poste se récupère
+  toujours par EXIT + BAND.
+- **Retour au firmware d'usine en deux temps.** Le portage passe le processeur
+  en mode 224 Ko de mémoire vive (octet d'option EOPB0) à son premier
+  démarrage, et le V0.15 ne démarre pas dans ce mode : flashé directement, le
+  poste reste noir (constaté le 18/12/2026). Il faut d'abord flasher l'image
+  `rm08_retour_usine.binX` (jointe aux releases, option de compilation
+  `rm08_factory_return`), qui remet la mémoire vive à 96 Ko : rétroéclairage
+  allumé et LED verte fixe = fait, LED rouge clignotante = échec. Ensuite
+  seulement, EXIT + BAND et le `.binX` d'usine. Procédure essayée deux fois
+  sur le poste ; détail dans `firmware/README_RM08.md`.
 - Sous Linux : `firmware/tools/rm08/rm08_flash.py`. Il reprend le protocole de
   `BT-C8000_HidBootloader.exe` (trames `F0`, CRC16, paquets de 56 octets,
   commandes 0x01 / 0x04 / 0x03 / 0x45). `--dry-run` vérifie un fichier sans
@@ -100,20 +110,36 @@ en 0xF300. Valeurs mesurées sur charge :
 
 Déjà essayé sur le poste : écran paysage, deux VFO, réception sur les deux
 BK4829, décodeurs (SARSAT 406, APRS, POCSAG, sondes, SSTV, ISM, ACARS…), HF
-SI4732 en AM/FM, GPS, Bluetooth.
+SI4732 en AM/FM, GPS.
 
-Émission de banc (`RM08_TX_BENCH`, 144–146 et 430–440 MHz seulement, sur charge
-50 Ω) :
+Bluetooth (module à commandes AT du poste, USART1 à 115200) :
 
-- FM voix, bande étroite ;
+- liaison de données BLE avec l'appli Android MultiRX Link ;
+- le module ne transporte aucun son vers un téléphone, firmware d'usine
+  compris (vérifié sur le V0.15). Le son de l'appli passe donc en données sur
+  la liaison BLE : réception à 8 kHz compressée (ADPCM IMA, 4,2 ko/s),
+  émission par le micro du téléphone, envoyée au modulateur par le DAC du
+  processeur (PC12 haut : chemin mesuré plat et linéaire de 500 Hz à 3 kHz) ;
+- oreillette Bluetooth classique : écoute et émission par son micro.
+
+Émission de banc (`RM08_TX_BENCH`, 144–146, 430–440 et 26–30 MHz seulement,
+sur charge 50 Ω) :
+
+- FM voix, bande étroite ; VHF 25 / 10 / 5 W, UHF 22 / 10 / 5 W, 27 MHz
+  7 / 2,5 / 1 W ;
 - 1750 Hz, CTCSS et DCS ;
-- balise APRS par le générateur de tonalité du BK4829 (3,0 kHz d'excursion).
+- balise APRS et SSTV par le générateur de tonalité du BK4829 ;
+- DTMF au clavier pendant l'émission, par le DAC (la paire de générateurs du
+  BK4829, qu'emploie le V0.15, donne des produits d'intermodulation 17 à
+  19 dB sous les tons).
 
 Reste à faire :
 
-- digipeater APRS ;
-- SSTV en émission ;
+- digipeater APRS (pas encore essayé) ;
 - lever les limites de banc une fois toutes les bandes mesurées.
+
+Défaut matériel relevé : un sifflement aigu dans le haut-parleur quand le micro
+à main est en veille, présent aussi avec le V0.15.
 
 Le patch BLU du SI4732 (Silicon Labs) n'est fourni ni dans les sources ni dans
 le binaire.
